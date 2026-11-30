@@ -2,12 +2,11 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
-import dotenv from 'dotenv';
-
-dotenv.config();
+import { env } from './config/env';
+import authRoutes from './modules/auth/auth.routes';
+import { errorHandler, notFound } from './middlewares/error-handler';
 
 const app = express();
-const PORT = process.env.PORT || 3000;
 
 app.use(helmet());
 app.use(cors());
@@ -22,6 +21,11 @@ app.get('/api/v1/health', (_req, res) => {
     });
 });
 
-app.listen(PORT, () => {
-    console.log(`Waslet API running on http://localhost:${PORT}`);
+app.use('/api/v1/auth', authRoutes);
+
+app.use(notFound);
+app.use(errorHandler);
+
+app.listen(env.PORT, () => {
+    console.log(`Waslet API running on http://localhost:${env.PORT}`);
 });
