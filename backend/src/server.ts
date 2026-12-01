@@ -8,6 +8,8 @@ import usersRoutes from './modules/users/users.routes';
 import catalogRoutes from './modules/catalog/catalog.routes';
 import customerRoutes from './modules/customer/customer.routes';
 import ordersRoutes from './modules/orders/orders.routes';
+import restaurantRoutes from './modules/restaurant/restaurant.routes';
+import driverRoutes from './modules/driver/driver.routes';
 import { errorHandler, notFound } from './middlewares/error-handler';
 
 const app = express();
@@ -30,6 +32,8 @@ app.use('/api/v1/users', usersRoutes);
 app.use('/api/v1', catalogRoutes);
 app.use('/api/v1', customerRoutes);
 app.use('/api/v1', ordersRoutes);
+app.use('/api/v1/restaurant', restaurantRoutes);
+app.use('/api/v1/driver', driverRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
