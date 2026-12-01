@@ -8,7 +8,7 @@ import type {
   RestaurantOrdersQuery,
   UpdateItemInput,
 } from './restaurant.schemas';
-
+import { notify } from '../notifications/notifications.service';
 const orderDetailsInclude = {
   customer: { select: { fullName: true, phone: true } },
   address: true,
@@ -132,7 +132,13 @@ export async function updateOrderStatus(ownerId: string, id: string, next: Order
       }
     }
   });
-
+  const messages: Record<string, string> = {
+    ACCEPTED: 'Your order was accepted by the restaurant',
+    PREPARING: 'Your order is being prepared',
+    READY: 'Your order is ready and waiting for a driver',
+    REJECTED: 'Sorry, the restaurant could not accept your order',
+  };
+  await notify(order.customerId, 'Order update', messages[next] ?? 'Your order was updated'); 
   return getOrder(ownerId, id);
 }
 

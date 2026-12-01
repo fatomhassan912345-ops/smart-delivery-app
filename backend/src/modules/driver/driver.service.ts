@@ -2,6 +2,7 @@ import { prisma } from '../../lib/prisma';
 import { AppError } from '../../lib/errors';
 import { driverTransitions } from '../../lib/order-flow';
 import type { OrderStatusValue } from '../../lib/order-flow';
+import { notify } from '../notifications/notifications.service';
 
 const ACTIVE_STATUSES = ['READY', 'PICKED_UP', 'ON_THE_WAY'] as const;
 
@@ -100,7 +101,9 @@ export async function acceptOrder(userId: string, id: string) {
   if (claimed.count === 0) {
     throw new AppError(409, 'This order is no longer available', 'ORDER_TAKEN');
   }
-  return getDriverOrder(userId, id);
+  const accepted = await getDriverOrder(userId, id);
+  await notify(accepted.customerId, 'Order update', 'A driver accepted your order');
+  return accepted;
 }
 
 export async function updateStatus(userId: string, id: string, next: OrderStatusValue) {
@@ -154,6 +157,13 @@ export async function updateStatus(userId: string, id: string, next: OrderStatus
       });
     }
   });
+
+  const messages: Record<string, string> = {
+    PICKED_UP: 'The driver picked up your order',
+    ON_THE_WAY: 'Your order is on the way',
+    DELIVERED: 'Your order was delivered. Enjoy your meal!',
+  };
+  await notify(order.customerId, 'Order update', messages[next] ?? 'Your order was updated');
 
   return getDriverOrder(userId, id);
 }
