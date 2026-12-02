@@ -1,0 +1,9 @@
+class ApiConfig {
+  ApiConfig._();
+
+  // 10.0.2.2 is how the Android emulator reaches your computer's localhost
+  static const String baseUrl = String.fromEnvironment(
+    'API_URL',
+    defaultValue: 'http://10.0.2.2:3000/api/v1',
+  );
+}
