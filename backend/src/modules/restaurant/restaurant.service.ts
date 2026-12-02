@@ -9,6 +9,7 @@ import type {
   UpdateItemInput,
 } from './restaurant.schemas';
 import { notify } from '../notifications/notifications.service';
+import { emitToDrivers, emitToUser } from '../../lib/realtime';
 const orderDetailsInclude = {
   customer: { select: { fullName: true, phone: true } },
   address: true,
@@ -139,6 +140,10 @@ export async function updateOrderStatus(ownerId: string, id: string, next: Order
     REJECTED: 'Sorry, the restaurant could not accept your order',
   };
   await notify(order.customerId, 'Order update', messages[next] ?? 'Your order was updated'); 
+  emitToUser(order.customerId, 'order:status-changed', { orderId: id, status: next });
+  if (next === 'READY') {
+    emitToDrivers('order:available', { orderId: id });
+  }
   return getOrder(ownerId, id);
 }
 

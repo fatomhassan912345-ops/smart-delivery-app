@@ -3,6 +3,7 @@ import { AppError } from '../../lib/errors';
 import { driverTransitions } from '../../lib/order-flow';
 import type { OrderStatusValue } from '../../lib/order-flow';
 import { notify } from '../notifications/notifications.service';
+import { emitToUser } from '../../lib/realtime';
 
 const ACTIVE_STATUSES = ['READY', 'PICKED_UP', 'ON_THE_WAY'] as const;
 
@@ -50,6 +51,15 @@ export async function setAvailability(userId: string, isOnline: boolean) {
 export async function updateLocation(userId: string, lat: number, lng: number) {
   await requireDriver(userId);
   await prisma.driverProfile.update({ where: { userId }, data: { lat, lng } });
+
+  const current = await getCurrentOrder(userId);
+  if (current && current.status !== 'READY') {
+    emitToUser(current.customerId, 'driver:location-updated', {
+      orderId: current.id,
+      lat,
+      lng,
+    });
+  }
 }
 
 export async function listAvailableOrders(userId: string) {
@@ -103,6 +113,11 @@ export async function acceptOrder(userId: string, id: string) {
   }
   const accepted = await getDriverOrder(userId, id);
   await notify(accepted.customerId, 'Order update', 'A driver accepted your order');
+  emitToUser(accepted.customerId, 'order:status-changed', {
+    orderId: id,
+    status: accepted.status,
+    driverAssigned: true,
+  });
   return accepted;
 }
 
@@ -164,6 +179,7 @@ export async function updateStatus(userId: string, id: string, next: OrderStatus
     DELIVERED: 'Your order was delivered. Enjoy your meal!',
   };
   await notify(order.customerId, 'Order update', messages[next] ?? 'Your order was updated');
+  emitToUser(order.customerId, 'order:status-changed', { orderId: id, status: next });
 
   return getDriverOrder(userId, id);
 }
