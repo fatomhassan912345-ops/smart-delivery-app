@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -9,12 +10,9 @@ import 'package:smart_delivery/core/network/api_exception.dart';
 import 'package:smart_delivery/core/theme/app_colors.dart';
 import 'package:smart_delivery/core/theme/app_gradients.dart';
 import 'package:smart_delivery/core/theme/app_text.dart';
-import 'package:smart_delivery/core/widgets/app_image.dart';
 import 'package:smart_delivery/core/widgets/primary_button.dart';
-import 'package:smart_delivery/core/widgets/wave_background.dart';
 import 'package:smart_delivery/features/auth/domain/register_data.dart';
 import 'package:smart_delivery/features/auth/presentation/auth_controller.dart';
-import 'package:smart_delivery/core/widgets/photo_widgets.dart';
 
 class OtpScreen extends ConsumerStatefulWidget {
   const OtpScreen({super.key, required this.data});
@@ -25,13 +23,14 @@ class OtpScreen extends ConsumerStatefulWidget {
   ConsumerState<OtpScreen> createState() => _OtpScreenState();
 }
 
-class _OtpScreenState extends ConsumerState<OtpScreen> {
+class _OtpScreenState extends ConsumerState<OtpScreen> with SingleTickerProviderStateMixin {
   static const _length = 4;
   // Demo code until the SMS/OTP backend is connected
   static const _demoCode = '1234';
 
   final _code = TextEditingController();
   final _focus = FocusNode();
+  late final AnimationController _pulse;
   Timer? _timer;
   int _seconds = 59;
   bool _loading = false;
@@ -40,6 +39,8 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   @override
   void initState() {
     super.initState();
+    _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200))
+      ..repeat();
     _code.addListener(() => setState(() => _error = null));
     _focus.addListener(() => setState(() {}));
     _startTimer();
@@ -51,6 +52,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _pulse.dispose();
     _code.dispose();
     _focus.dispose();
     super.dispose();
@@ -78,6 +80,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       return;
     }
 
+    HapticFeedback.selectionClick();
     final d = widget.data;
     setState(() {
       _loading = true;
@@ -98,33 +101,97 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     }
   }
 
+  // Flexible box: shrinks to fit any width, so no overflow
   Widget _box(int i) {
     final text = _code.text;
     final hasChar = i < text.length;
     final active = _focus.hasFocus && i == math.min(text.length, _length - 1);
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      width: 64,
-      height: 72,
-      alignment: Alignment.center,
-      margin: const EdgeInsets.symmetric(horizontal: 6),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: active ? AppColors.primary : const Color(0xFFE8D9C8),
-          width: active ? 2 : 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withAlpha(active ? 70 : 20),
-            blurRadius: active ? 16 : 10,
-            offset: const Offset(0, 6),
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 5),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          height: 70,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: active
+                ? AppColors.primary.withAlpha(40)
+                : (hasChar ? Colors.white.withAlpha(30) : Colors.white.withAlpha(16)),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: active
+                  ? AppColors.primary
+                  : (hasChar ? const Color(0xFFFFB066) : Colors.white.withAlpha(50)),
+              width: active ? 2 : 1.2,
+            ),
+            boxShadow: [
+              if (active)
+                BoxShadow(
+                  color: AppColors.primary.withAlpha(110),
+                  blurRadius: 18,
+                  offset: const Offset(0, 5),
+                ),
+            ],
           ),
-        ],
+          child: Text(hasChar ? text[i] : '', style: AppText.title(28, color: Colors.white)),
+        ),
       ),
-      child: Text(hasChar ? text[i] : '', style: AppText.title(28)),
+    );
+  }
+
+  Widget _pulseIcon() {
+    return SizedBox(
+      width: 150,
+      height: 150,
+      child: AnimatedBuilder(
+        animation: _pulse,
+        builder: (context, _) {
+          final t = _pulse.value;
+          return Stack(
+            alignment: Alignment.center,
+            children: [
+              // expanding rings
+              for (final shift in [0.0, 0.5])
+                Builder(builder: (_) {
+                  final v = (t + shift) % 1.0;
+                  return Opacity(
+                    opacity: (1 - v) * 0.5,
+                    child: Container(
+                      width: 104 + v * 46,
+                      height: 104 + v * 46,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.primary, width: 2),
+                      ),
+                    ),
+                  );
+                }),
+              Container(
+                width: 104,
+                height: 104,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(
+                    begin: Alignment.topRight,
+                    end: Alignment.bottomLeft,
+                    colors: AppGradients.button,
+                  ),
+                  border: Border.all(color: Colors.white.withAlpha(150), width: 2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primary.withAlpha(140),
+                      blurRadius: 34,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
+                child: const Icon(Icons.sms_rounded, size: 50, color: Colors.white),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -132,161 +199,303 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   Widget build(BuildContext context) {
     final canResend = _seconds <= 0;
 
-    return Scaffold(
-      body: CreamBackground(
-        leaves: const [
-          LeafSpec(0.84, 0.16, 54, 0.8),
-          LeafSpec(0.05, 0.74, 50, -0.5),
-        ],
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(26, 4, 26, 64),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: IconButton(
-                    icon: const Icon(Icons.arrow_back_rounded, color: AppColors.text),
-                    onPressed: () => context.pop(),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                  const Center(
-                  child: ImageFrame(
-                    asset: AppAssets.envelope,
-                    fallback: _EnvelopeFallback(),
-                    size: 170,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text('تحقق من رقم هاتفك', textAlign: TextAlign.center, style: AppText.title(26)),
-                const SizedBox(height: 6),
-                Text('أدخل الكود المرسل إليك على', textAlign: TextAlign.center, style: AppText.body(15, color: AppColors.text)),
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Text(
-                    widget.data.phone,
-                    textAlign: TextAlign.center,
-                    style: AppText.title(17, color: AppColors.text),
-                  ),
-                ),
-                const SizedBox(height: 26),
-                Stack(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            // themed background drawn in code (security / verification mood)
+            const _VerifyBackground(),
+            SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(22, 8, 22, 36),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    GestureDetector(
-                      onTap: _focus.requestFocus,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        textDirection: TextDirection.ltr,
-                        children: List.generate(_length, _box),
-                      ),
-                    ),
-                    Positioned.fill(
-                      child: Opacity(
-                        opacity: 0,
-                        child: TextField(
-                          controller: _code,
-                          focusNode: _focus,
-                          keyboardType: TextInputType.number,
-                          maxLength: _length,
-                          expands: true,
-                          maxLines: null,
-                          minLines: null,
-                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                          decoration: const InputDecoration(counterText: '', border: InputBorder.none),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: GestureDetector(
+                        onTap: () => context.pop(),
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white.withAlpha(22),
+                            border: Border.all(color: Colors.white.withAlpha(55)),
+                          ),
+                          child: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 22),
                         ),
                       ),
                     ),
-                  ],
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    _error!,
-                    textAlign: TextAlign.center,
-                    style: AppText.body(14, color: AppColors.error, weight: FontWeight.w700),
-                  ),
-                ],
-                if (kDebugMode) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    'كود التجربة: $_demoCode',
-                    textAlign: TextAlign.center,
-                    style: AppText.body(12),
-                  ),
-                ],
-                const SizedBox(height: 22),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    InkWell(
-                      onTap: canResend ? () => setState(_startTimer) : null,
-                      borderRadius: BorderRadius.circular(12),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                        child: Row(
-                          children: [
-                            Text(
-                              canResend
-                                  ? 'إعادة إرسال الكود'
-                                  : 'إعادة إرسال الكود (00:${_seconds.toString().padLeft(2, '0')})',
-                              style: AppText.body(
-                                14,
-                                color: canResend ? AppColors.primaryDark : AppColors.text,
-                                weight: FontWeight.w700,
+                    const SizedBox(height: 10),
+                    Center(child: _pulseIcon()),
+                    const SizedBox(height: 14),
+                    Text(
+                      'تحقق من',
+                      textAlign: TextAlign.center,
+                      style: AppText.title(32, color: Colors.white),
+                    ),
+                    ShaderMask(
+                      blendMode: BlendMode.srcIn,
+                      shaderCallback: (rect) => const LinearGradient(
+                        colors: [Color(0xFFFFB066), Color(0xFFFF5A14)],
+                      ).createShader(rect),
+                      child: Text(
+                        'رقم هاتفك',
+                        textAlign: TextAlign.center,
+                        style: AppText.title(38, color: Colors.white),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'أدخل الكود المرسل إليك على',
+                      textAlign: TextAlign.center,
+                      style: AppText.body(15, color: Colors.white.withAlpha(200), weight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 8),
+                    Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withAlpha(35),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: AppColors.primary.withAlpha(120)),
+                        ),
+                        child: Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Text(
+                            widget.data.phone,
+                            style: AppText.title(17, color: const Color(0xFFFFB066)),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 26),
+
+                    // glass card
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(28),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                        child: Container(
+                          padding: const EdgeInsets.fromLTRB(14, 24, 14, 18),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withAlpha(18),
+                            borderRadius: BorderRadius.circular(28),
+                            border: Border.all(color: Colors.white.withAlpha(45)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Stack(
+                                children: [
+                                  GestureDetector(
+                                    onTap: _focus.requestFocus,
+                                    child: Row(
+                                      textDirection: TextDirection.ltr,
+                                      children: List.generate(_length, _box),
+                                    ),
+                                  ),
+                                  Positioned.fill(
+                                    child: Opacity(
+                                      opacity: 0,
+                                      child: TextField(
+                                        controller: _code,
+                                        focusNode: _focus,
+                                        keyboardType: TextInputType.number,
+                                        maxLength: _length,
+                                        expands: true,
+                                        maxLines: null,
+                                        minLines: null,
+                                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                                        decoration: const InputDecoration(
+                                          counterText: '',
+                                          border: InputBorder.none,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
-                            const SizedBox(width: 6),
-                            Icon(
-                              Icons.refresh_rounded,
-                              size: 20,
-                              color: canResend ? AppColors.primaryDark : AppColors.text,
-                            ),
-                          ],
+                              if (_error != null) ...[
+                                const SizedBox(height: 14),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.error.withAlpha(40),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(color: AppColors.error.withAlpha(120)),
+                                  ),
+                                  child: Text(
+                                    _error!,
+                                    textAlign: TextAlign.center,
+                                    style: AppText.body(
+                                      14,
+                                      color: const Color(0xFFFFB4B4),
+                                      weight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                              if (kDebugMode) ...[
+                                const SizedBox(height: 10),
+                                Text(
+                                  'كود التجربة: $_demoCode',
+                                  textAlign: TextAlign.center,
+                                  style: AppText.body(12, color: Colors.white54),
+                                ),
+                              ],
+                              const SizedBox(height: 14),
+                              Center(
+                                child: InkWell(
+                                  onTap: canResend ? () => setState(_startTimer) : null,
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          canResend
+                                              ? 'إعادة إرسال الكود'
+                                              : 'إعادة إرسال الكود (00:${_seconds.toString().padLeft(2, '0')})',
+                                          style: AppText.body(
+                                            14,
+                                            color: canResend ? const Color(0xFFFFB066) : Colors.white70,
+                                            weight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Icon(
+                                          Icons.refresh_rounded,
+                                          size: 20,
+                                          color: canResend ? const Color(0xFFFFB066) : Colors.white70,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              PrimaryButton(label: 'تحقق', onPressed: _verify, loading: _loading),
+                            ],
+                          ),
                         ),
                       ),
                     ),
+
+                    const SizedBox(height: 14),
+                    Center(
+                      child: TextButton(
+                        onPressed: () => context.pop(),
+                        child: Text(
+                          'تغيير رقم الهاتف',
+                          style: AppText.body(15, color: const Color(0xFFFF8A3D), weight: FontWeight.w800),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.lock_rounded, size: 14, color: Colors.white.withAlpha(120)),
+                        const SizedBox(width: 6),
+                        Text(
+                          'بياناتك محمية ومش بنشاركها مع حد',
+                          style: AppText.body(12, color: Colors.white.withAlpha(120)),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
-                const SizedBox(height: 20),
-                PrimaryButton(label: 'تحقق', onPressed: _verify, loading: _loading),
-                const SizedBox(height: 10),
-                Center(
-                  child: TextButton(
-                    onPressed: () => context.pop(),
-                    child: Text(
-                      'تغيير رقم الهاتف',
-                      style: AppText.body(15, color: AppColors.primaryDark, weight: FontWeight.w800),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _EnvelopeFallback extends StatelessWidget {
-  const _EnvelopeFallback();
+/// Dark background with soft orange glows and faint security icons.
+class _VerifyBackground extends StatelessWidget {
+  const _VerifyBackground();
+
+  static const _icons = [
+    (0.08, 0.10, Icons.sms_outlined, 34.0, -0.3),
+    (0.86, 0.08, Icons.lock_outline_rounded, 30.0, 0.3),
+    (0.90, 0.38, Icons.verified_user_outlined, 36.0, 0.2),
+    (0.05, 0.42, Icons.shield_outlined, 32.0, -0.2),
+    (0.12, 0.72, Icons.mark_email_read_outlined, 34.0, 0.3),
+    (0.88, 0.70, Icons.key_rounded, 32.0, -0.4),
+    (0.50, 0.93, Icons.fingerprint_rounded, 36.0, 0.0),
+    (0.80, 0.92, Icons.check_circle_outline_rounded, 28.0, 0.0),
+    (0.18, 0.94, Icons.phone_iphone_rounded, 28.0, 0.2),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 150,
-      height: 150,
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: AppGradients.button,
-        ),
-      ),
-      child: const Icon(Icons.mark_email_read_rounded, size: 78, color: Colors.white),
+    return LayoutBuilder(
+      builder: (context, c) {
+        final w = c.maxWidth;
+        final h = c.maxHeight;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFF000000), Color(0xFF0B0604), Color(0xFF1A0C05)],
+                ),
+              ),
+            ),
+            // orange glow behind the icon
+            Positioned(
+              top: h * 0.02,
+              left: w * 0.5 - 190,
+              child: Container(
+                width: 380,
+                height: 380,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [Color(0x40FF5A14), Color(0x00FF5A14)],
+                  ),
+                ),
+              ),
+            ),
+            // glow at the bottom
+            Positioned(
+              bottom: -140,
+              left: w * 0.5 - 260,
+              child: Container(
+                width: 520,
+                height: 360,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [Color(0x55FF7A2F), Color(0x00FF7A2F)],
+                  ),
+                ),
+              ),
+            ),
+            for (final i in _icons)
+              Positioned(
+                left: w * i.$1 - i.$4 / 2,
+                top: h * i.$2,
+                child: Transform.rotate(
+                  angle: i.$5,
+                  child: Icon(i.$3, size: i.$4, color: const Color(0xFFFF8A3D).withAlpha(45)),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
