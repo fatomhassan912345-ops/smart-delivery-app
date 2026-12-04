@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:smart_delivery/features/auth/domain/register_data.dart';
 import 'package:smart_delivery/features/auth/presentation/auth_controller.dart';
 import 'package:smart_delivery/features/auth/presentation/login_screen.dart';
+import 'package:smart_delivery/features/auth/presentation/otp_screen.dart';
 import 'package:smart_delivery/features/auth/presentation/register_screen.dart';
 import 'package:smart_delivery/features/home/role_home_placeholder.dart';
 import 'package:smart_delivery/features/onboarding/onboarding_screen.dart';
@@ -31,7 +33,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     if (location == '/splash') {
       return auth.onboardingSeen ? '/login' : '/onboarding';
     }
-    const publicRoutes = ['/onboarding', '/login', '/register'];
+    const publicRoutes = ['/onboarding', '/login', '/register', '/otp'];
     return publicRoutes.contains(location) ? null : '/login';
   }
 
@@ -44,6 +46,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/onboarding', builder: (context, state) => const OnboardingScreen()),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(path: '/register', builder: (context, state) => const RegisterScreen()),
+      GoRoute(
+        path: '/otp',
+        builder: (context, state) {
+          final data = state.extra as RegisterData?;
+          return data == null ? const LoginScreen() : OtpScreen(data: data);
+        },
+      ),
       GoRoute(path: '/customer', builder: (context, state) => const RoleHomePlaceholder()),
       GoRoute(path: '/restaurant', builder: (context, state) => const RoleHomePlaceholder()),
       GoRoute(path: '/driver', builder: (context, state) => const RoleHomePlaceholder()),
