@@ -6,10 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:smart_delivery/core/art/illustrations.dart';
 import 'package:smart_delivery/core/network/api_exception.dart';
 import 'package:smart_delivery/core/theme/app_colors.dart';
 import 'package:smart_delivery/core/theme/app_gradients.dart';
 import 'package:smart_delivery/core/theme/app_text.dart';
+import 'package:smart_delivery/core/widgets/app_image.dart';
 import 'package:smart_delivery/core/widgets/primary_button.dart';
 import 'package:smart_delivery/features/auth/domain/register_data.dart';
 import 'package:smart_delivery/features/auth/presentation/auth_controller.dart';
@@ -186,7 +188,24 @@ class _OtpScreenState extends ConsumerState<OtpScreen> with SingleTickerProvider
                     ),
                   ],
                 ),
-                child: const Icon(Icons.sms_rounded, size: 50, color: Colors.white),
+                child: const Icon(Icons.lunch_dining_rounded, size: 54, color: Colors.white),
+              ),
+              // small "message" badge so it still reads as a verification code
+              Positioned(
+                right: 22,
+                bottom: 20,
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white,
+                    boxShadow: [
+                      BoxShadow(color: Colors.black.withAlpha(80), blurRadius: 10),
+                    ],
+                  ),
+                  child: const Icon(Icons.sms_rounded, size: 18, color: AppColors.primaryDark),
+                ),
               ),
             ],
           );
@@ -206,8 +225,8 @@ class _OtpScreenState extends ConsumerState<OtpScreen> with SingleTickerProvider
         body: Stack(
           fit: StackFit.expand,
           children: [
-            // themed background drawn in code (security / verification mood)
-            const _VerifyBackground(),
+            // food-themed background
+            const _FoodBackground(),
             SafeArea(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(22, 8, 22, 36),
@@ -234,7 +253,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> with SingleTickerProvider
                     Center(child: _pulseIcon()),
                     const SizedBox(height: 14),
                     Text(
-                      'تحقق من',
+                      'كود التأكيد',
                       textAlign: TextAlign.center,
                       style: AppText.title(32, color: Colors.white),
                     ),
@@ -244,9 +263,9 @@ class _OtpScreenState extends ConsumerState<OtpScreen> with SingleTickerProvider
                         colors: [Color(0xFFFFB066), Color(0xFFFF5A14)],
                       ).createShader(rect),
                       child: Text(
-                        'رقم هاتفك',
+                        'خطوة وتبدأ تطلب',
                         textAlign: TextAlign.center,
-                        style: AppText.title(38, color: Colors.white),
+                        style: AppText.title(36, color: Colors.white),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -397,18 +416,6 @@ class _OtpScreenState extends ConsumerState<OtpScreen> with SingleTickerProvider
                         ),
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.lock_rounded, size: 14, color: Colors.white.withAlpha(120)),
-                        const SizedBox(width: 6),
-                        Text(
-                          'بياناتك محمية ومش بنشاركها مع حد',
-                          style: AppText.body(12, color: Colors.white.withAlpha(120)),
-                        ),
-                      ],
-                    ),
                   ],
                 ),
               ),
@@ -420,20 +427,18 @@ class _OtpScreenState extends ConsumerState<OtpScreen> with SingleTickerProvider
   }
 }
 
-/// Dark background with soft orange glows and faint security icons.
-class _VerifyBackground extends StatelessWidget {
-  const _VerifyBackground();
+/// Black background + food photo at the bottom + faint food icons.
+class _FoodBackground extends StatelessWidget {
+  const _FoodBackground();
 
   static const _icons = [
-    (0.08, 0.10, Icons.sms_outlined, 34.0, -0.3),
-    (0.86, 0.08, Icons.lock_outline_rounded, 30.0, 0.3),
-    (0.90, 0.38, Icons.verified_user_outlined, 36.0, 0.2),
-    (0.05, 0.42, Icons.shield_outlined, 32.0, -0.2),
-    (0.12, 0.72, Icons.mark_email_read_outlined, 34.0, 0.3),
-    (0.88, 0.70, Icons.key_rounded, 32.0, -0.4),
-    (0.50, 0.93, Icons.fingerprint_rounded, 36.0, 0.0),
-    (0.80, 0.92, Icons.check_circle_outline_rounded, 28.0, 0.0),
-    (0.18, 0.94, Icons.phone_iphone_rounded, 28.0, 0.2),
+    (0.08, 0.09, Icons.lunch_dining_rounded, 34.0, -0.3),
+    (0.88, 0.07, Icons.local_pizza_rounded, 32.0, 0.3),
+    (0.91, 0.36, Icons.icecream_rounded, 34.0, 0.2),
+    (0.05, 0.40, Icons.local_cafe_rounded, 32.0, -0.2),
+    (0.10, 0.68, Icons.ramen_dining_rounded, 34.0, 0.3),
+    (0.90, 0.66, Icons.delivery_dining_rounded, 36.0, -0.1),
+    (0.50, 0.30, Icons.bakery_dining_rounded, 26.0, 0.2),
   ];
 
   @override
@@ -445,16 +450,34 @@ class _VerifyBackground extends StatelessWidget {
         return Stack(
           fit: StackFit.expand,
           children: [
+            const ColoredBox(color: Colors.black),
+            // real food photo (full width, no side cropping)
+            Image.asset(
+              AppAssets.tracking,
+              width: double.infinity,
+              height: double.infinity,
+              fit: BoxFit.fitWidth,
+              alignment: Alignment.bottomCenter,
+              errorBuilder: (context, error, stack) =>
+                  const FittedBox(child: BurgerArt(size: 300)),
+            ),
+            // dark scrim: strong on top (text), softer at the bottom (photo shows)
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFF000000), Color(0xFF0B0604), Color(0xFF1A0C05)],
+                  colors: [
+                    Color(0xFF000000),
+                    Color(0xF2000000),
+                    Color(0xB3000000),
+                    Color(0x80000000),
+                  ],
+                  stops: [0.0, 0.4, 0.75, 1.0],
                 ),
               ),
             ),
-            // orange glow behind the icon
+            // orange glow behind the main icon
             Positioned(
               top: h * 0.02,
               left: w * 0.5 - 190,
@@ -469,28 +492,13 @@ class _VerifyBackground extends StatelessWidget {
                 ),
               ),
             ),
-            // glow at the bottom
-            Positioned(
-              bottom: -140,
-              left: w * 0.5 - 260,
-              child: Container(
-                width: 520,
-                height: 360,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [Color(0x55FF7A2F), Color(0x00FF7A2F)],
-                  ),
-                ),
-              ),
-            ),
             for (final i in _icons)
               Positioned(
                 left: w * i.$1 - i.$4 / 2,
                 top: h * i.$2,
                 child: Transform.rotate(
                   angle: i.$5,
-                  child: Icon(i.$3, size: i.$4, color: const Color(0xFFFF8A3D).withAlpha(45)),
+                  child: Icon(i.$3, size: i.$4, color: const Color(0xFFFF8A3D).withAlpha(50)),
                 ),
               ),
           ],

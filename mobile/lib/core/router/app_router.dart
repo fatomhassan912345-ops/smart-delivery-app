@@ -6,6 +6,14 @@ import 'package:smart_delivery/features/auth/presentation/auth_controller.dart';
 import 'package:smart_delivery/features/auth/presentation/login_screen.dart';
 import 'package:smart_delivery/features/auth/presentation/otp_screen.dart';
 import 'package:smart_delivery/features/auth/presentation/register_screen.dart';
+import 'package:smart_delivery/features/customer/presentation/cart_screen.dart';
+import 'package:smart_delivery/features/customer/presentation/checkout_screen.dart';
+import 'package:smart_delivery/features/customer/presentation/customer_shell.dart';
+import 'package:smart_delivery/features/customer/presentation/home_screen.dart';
+import 'package:smart_delivery/features/customer/presentation/order_tracking_screen.dart';
+import 'package:smart_delivery/features/customer/presentation/orders_screen.dart';
+import 'package:smart_delivery/features/customer/presentation/profile_screen.dart';
+import 'package:smart_delivery/features/customer/presentation/restaurant_screen.dart';
 import 'package:smart_delivery/features/home/role_home_placeholder.dart';
 import 'package:smart_delivery/features/onboarding/onboarding_screen.dart';
 import 'package:smart_delivery/features/splash/splash_screen.dart';
@@ -53,7 +61,35 @@ final routerProvider = Provider<GoRouter>((ref) {
           return data == null ? const LoginScreen() : OtpScreen(data: data);
         },
       ),
-      GoRoute(path: '/customer', builder: (context, state) => const RoleHomePlaceholder()),
+
+      // ---------------- Customer ----------------
+      GoRoute(path: '/customer', redirect: (context, state) => '/customer/home'),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => CustomerShell(navigationShell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/customer/home', builder: (context, state) => const HomeScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/customer/orders', builder: (context, state) => const OrdersScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/customer/profile', builder: (context, state) => const ProfileScreen())],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/customer/restaurant/:id',
+        builder: (context, state) => RestaurantScreen(id: state.pathParameters['id']!),
+      ),
+      GoRoute(path: '/customer/cart', builder: (context, state) => const CartScreen()),
+      GoRoute(path: '/customer/checkout', builder: (context, state) => const CheckoutScreen()),
+      GoRoute(
+        path: '/customer/order/:id',
+        builder: (context, state) => OrderTrackingScreen(id: state.pathParameters['id']!),
+      ),
+
+      // Other roles (screens coming in the next batches)
       GoRoute(path: '/restaurant', builder: (context, state) => const RoleHomePlaceholder()),
       GoRoute(path: '/driver', builder: (context, state) => const RoleHomePlaceholder()),
       GoRoute(path: '/admin', builder: (context, state) => const RoleHomePlaceholder()),
