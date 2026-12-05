@@ -69,6 +69,6 @@ app.use(errorHandler);
 const server = createServer(app);
 initRealtime(server);
 
-server.listen(env.PORT, () => {
+server.listen(env.PORT, '0.0.0.0', () => {
   console.log(`Waslet API running on http://localhost:${env.PORT}`);
 });

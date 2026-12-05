@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:smart_delivery/core/widgets/role_shell.dart';
 import 'package:smart_delivery/features/auth/domain/register_data.dart';
 import 'package:smart_delivery/features/auth/presentation/auth_controller.dart';
 import 'package:smart_delivery/features/auth/presentation/login_screen.dart';
@@ -16,7 +17,27 @@ import 'package:smart_delivery/features/customer/presentation/profile_screen.dar
 import 'package:smart_delivery/features/customer/presentation/restaurant_screen.dart';
 import 'package:smart_delivery/features/home/role_home_placeholder.dart';
 import 'package:smart_delivery/features/onboarding/onboarding_screen.dart';
+import 'package:smart_delivery/features/partner/presentation/driver/driver_earnings_screen.dart';
+import 'package:smart_delivery/features/partner/presentation/driver/driver_gate.dart';
+import 'package:smart_delivery/features/partner/presentation/driver/driver_home_screen.dart';
+import 'package:smart_delivery/features/partner/presentation/driver/driver_profile_screen.dart';
+import 'package:smart_delivery/features/partner/presentation/restaurant/restaurant_dashboard_screen.dart';
+import 'package:smart_delivery/features/partner/presentation/restaurant/restaurant_gate.dart';
+import 'package:smart_delivery/features/partner/presentation/restaurant/restaurant_menu_screen.dart';
+import 'package:smart_delivery/features/partner/presentation/restaurant/restaurant_orders_screen.dart';
 import 'package:smart_delivery/features/splash/splash_screen.dart';
+
+const _restaurantTabs = [
+  RoleTab(Icons.receipt_long_rounded, 'الطلبات'),
+  RoleTab(Icons.restaurant_menu_rounded, 'المنيو'),
+  RoleTab(Icons.dashboard_rounded, 'لوحتي'),
+];
+
+const _driverTabs = [
+  RoleTab(Icons.two_wheeler_rounded, 'الطلبات'),
+  RoleTab(Icons.payments_rounded, 'الأرباح'),
+  RoleTab(Icons.person_rounded, 'حسابي'),
+];
 
 final routerProvider = Provider<GoRouter>((ref) {
   // Re-run the redirect whenever the login state changes
@@ -89,9 +110,55 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => OrderTrackingScreen(id: state.pathParameters['id']!),
       ),
 
-      // Other roles (screens coming in the next batches)
-      GoRoute(path: '/restaurant', builder: (context, state) => const RoleHomePlaceholder()),
-      GoRoute(path: '/driver', builder: (context, state) => const RoleHomePlaceholder()),
+      // ---------------- Restaurant ----------------
+      GoRoute(path: '/restaurant', redirect: (context, state) => '/restaurant/orders'),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) =>
+            RestaurantGate(child: RoleShell(navigationShell: shell, tabs: _restaurantTabs)),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/restaurant/orders', builder: (context, state) => const RestaurantOrdersScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/restaurant/menu', builder: (context, state) => const RestaurantMenuScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/restaurant/dashboard',
+                builder: (context, state) => const RestaurantDashboardScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+
+      // ---------------- Driver ----------------
+      GoRoute(path: '/driver', redirect: (context, state) => '/driver/home'),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => DriverGate(child: RoleShell(navigationShell: shell, tabs: _driverTabs)),
+        branches: [
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/driver/home', builder: (context, state) => const DriverHomeScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/driver/earnings', builder: (context, state) => const DriverEarningsScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/driver/profile', builder: (context, state) => const DriverProfileScreen()),
+            ],
+          ),
+        ],
+      ),
+
+      // Admin app comes in a later batch
       GoRoute(path: '/admin', builder: (context, state) => const RoleHomePlaceholder()),
     ],
   );
