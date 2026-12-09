@@ -15,7 +15,6 @@ import 'package:smart_delivery/features/customer/presentation/order_tracking_scr
 import 'package:smart_delivery/features/customer/presentation/orders_screen.dart';
 import 'package:smart_delivery/features/customer/presentation/profile_screen.dart';
 import 'package:smart_delivery/features/customer/presentation/restaurant_screen.dart';
-import 'package:smart_delivery/features/home/role_home_placeholder.dart';
 import 'package:smart_delivery/features/onboarding/onboarding_screen.dart';
 import 'package:smart_delivery/features/partner/presentation/driver/driver_earnings_screen.dart';
 import 'package:smart_delivery/features/partner/presentation/driver/driver_gate.dart';
@@ -26,6 +25,13 @@ import 'package:smart_delivery/features/partner/presentation/restaurant/restaura
 import 'package:smart_delivery/features/partner/presentation/restaurant/restaurant_menu_screen.dart';
 import 'package:smart_delivery/features/partner/presentation/restaurant/restaurant_orders_screen.dart';
 import 'package:smart_delivery/features/splash/splash_screen.dart';
+import 'package:smart_delivery/features/admin/presentation/admin_applications_screen.dart';
+import 'package:smart_delivery/features/admin/presentation/admin_categories_screen.dart';
+import 'package:smart_delivery/features/admin/presentation/admin_coupons_screen.dart';
+import 'package:smart_delivery/features/admin/presentation/admin_dashboard_screen.dart';
+import 'package:smart_delivery/features/admin/presentation/admin_more_screen.dart';
+import 'package:smart_delivery/features/admin/presentation/admin_tickets_screen.dart';
+import 'package:smart_delivery/features/admin/presentation/admin_users_screen.dart';
 
 const _restaurantTabs = [
   RoleTab(Icons.receipt_long_rounded, 'الطلبات'),
@@ -37,6 +43,13 @@ const _driverTabs = [
   RoleTab(Icons.two_wheeler_rounded, 'الطلبات'),
   RoleTab(Icons.payments_rounded, 'الأرباح'),
   RoleTab(Icons.person_rounded, 'حسابي'),
+];
+
+const _adminTabs = [
+  RoleTab(Icons.dashboard_rounded, 'الرئيسية'),
+  RoleTab(Icons.verified_user_rounded, 'الموافقات'),
+  RoleTab(Icons.people_alt_rounded, 'المستخدمين'),
+  RoleTab(Icons.grid_view_rounded, 'المزيد'),
 ];
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -158,8 +171,35 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
 
-      // Admin app comes in a later batch
-      GoRoute(path: '/admin', builder: (context, state) => const RoleHomePlaceholder()),
+      // ---------------- Admin ----------------
+      GoRoute(path: '/admin', redirect: (context, state) => '/admin/dashboard'),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => RoleShell(navigationShell: shell, tabs: _adminTabs),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/admin/dashboard', builder: (context, state) => const AdminDashboardScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/admin/applications',
+                builder: (context, state) => const AdminApplicationsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/admin/users', builder: (context, state) => const AdminUsersScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/admin/more', builder: (context, state) => const AdminMoreScreen())],
+          ),
+        ],
+      ),
+      GoRoute(path: '/admin/categories', builder: (context, state) => const AdminCategoriesScreen()),
+      GoRoute(path: '/admin/coupons', builder: (context, state) => const AdminCouponsScreen()),
+      GoRoute(path: '/admin/tickets', builder: (context, state) => const AdminTicketsScreen()),
     ],
   );
 });
